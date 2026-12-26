@@ -1,0 +1,1 @@
+import{session}from"../../../../../lib/api/mock-data";export async function GET(){return Response.json({success:true,data:session,meta:{requestId:crypto.randomUUID(),correlationId:crypto.randomUUID(),timestamp:new Date().toISOString(),schemaVersion:"1.0.0",service:"identity"}})}

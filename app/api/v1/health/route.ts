@@ -1,0 +1,1 @@
+const meta=()=>({requestId:crypto.randomUUID(),correlationId:crypto.randomUUID(),timestamp:new Date().toISOString(),schemaVersion:"1.0.0",service:"platform"});export async function GET(){return Response.json({success:true,data:{status:"healthy",services:["identity","cosmetics","collections","search"],version:"3.0.0-phase3"},meta:meta()})}

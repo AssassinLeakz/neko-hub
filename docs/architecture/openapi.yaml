@@ -1,0 +1,24 @@
+openapi: 3.1.0
+info: { title: NEIKOS API, version: 1.0.0 }
+servers: [{ url: /api/v1 }]
+paths:
+  /health:
+    get: { operationId: platformHealth, responses: { "200": { description: Healthy } } }
+  /identity/session:
+    get: { operationId: getSession, responses: { "200": { description: Current session }, "401": { description: Unauthenticated } } }
+  /cosmetics:
+    get:
+      operationId: listCosmetics
+      parameters:
+        - { in: query, name: q, schema: { type: string, maxLength: 120 } }
+        - { in: query, name: rarity, schema: { $ref: "#/components/schemas/Rarity" } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+      responses: { "200": { description: Paginated cosmetics }, "422": { description: Validation failed } }
+  /collections:
+    get: { operationId: getCollection, responses: { "200": { description: Current user collection } } }
+    patch: { operationId: mutateCollection, responses: { "200": { description: Updated collection }, "409": { description: Version conflict }, "422": { description: Validation failed } } }
+  /search:
+    get: { operationId: search, parameters: [{ in: query, name: q, schema: { type: string, maxLength: 240 } }], responses: { "200": { description: Ranked search projection } } }
+components:
+  schemas:
+    Rarity: { type: string, enum: [Uncommon, Rare, Epic, Legendary, Marvel Series] }

@@ -1,21 +1,231 @@
 "use client";
-import {useMemo,useState} from "react";
 
-type Item={name:string;kind:string;rarity:string;price:string;color:string;image:string;tags:string[]};
-const items:Item[]=[
-{name:"Echo Drift",kind:"Outfit",rarity:"Epic",price:"1,500",color:"violet",image:"https://www.pngmart.com/files/22/Fornite-Breakpoint-PNG-Photos.png",tags:["dark","tactical","futuristic"]},
-{name:"Ice Crystal",kind:"Outfit",rarity:"Rare",price:"1,200",color:"cyan",image:"https://tryhardguides.com/wp-content/uploads/2021/12/ice-crystal-featured-1024x1024.png",tags:["blue","frozen","rare"]},
-{name:"Silver Surfer",kind:"Outfit",rarity:"Marvel Series",price:"1,500",color:"silver",image:"https://media.fortniteapi.io/images/2f16d55fcbd0f9e1046693995d23ae2c/full_featured.png",tags:["silver","minimal","marvel"]},
-{name:"Snow Drift",kind:"Outfit",rarity:"Legendary",price:"2,000",color:"amber",image:"https://www.pngmart.com/files/22/Fortnite-Snow-Drift-PNG-HD.png",tags:["blue","frozen","legendary"]}
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BotMessageSquare, CheckCircle2, House, Info, LayoutGrid, Newspaper, Search, Settings as SettingsIcon, Shirt, Store, type LucideIcon } from "lucide-react";
+import { api, type CollectionModel, type CosmeticModel, type NewsModel, type ShopEntry, type ShopPart } from "../lib/api/client";
+import { CATEGORY_OF, type Hub, type LockerTab, type View } from "./components/ui";
+import { AboutView } from "./components/about";
+import { AskView, useAsk } from "./components/ask";
+import { OfferDetail, PartDetail, ShopView, type ShopState } from "./components/shop";
+import { HomeView, ItemDetail, ItemsView, LockerView, NewsView, SettingsView, type Settings } from "./components/views";
+
+const PAGE_SIZE = 48;
+const LOAD_SIZE = 480;
+const REFRESH_MS = 5 * 60 * 1000;
+const NAV: Array<{ name: View; label: string; Icon: LucideIcon }> = [
+  { name: "Home", label: "Home", Icon: House },
+  { name: "Shop", label: "Item Shop", Icon: Store },
+  { name: "Items", label: "Cosmetics", Icon: LayoutGrid },
+  { name: "Locker", label: "My locker", Icon: Shirt },
+  { name: "Ask", label: "Ask AI", Icon: BotMessageSquare },
+  { name: "News", label: "News", Icon: Newspaper },
 ];
-const nav=["Home","Discover","Collection","Loadouts","Insights"];
-export default function Home(){const[active,setActive]=useState("Home"),[query,setQuery]=useState(""),[saved,setSaved]=useState(new Set(["Ice Crystal"])),[notice,setNotice]=useState("");const filtered=useMemo(()=>items.filter(x=>`${x.name} ${x.kind} ${x.rarity} ${x.tags.join(" ")}`.toLowerCase().includes(query.toLowerCase())),[query]);const save=(name:string)=>{const next=new Set(saved);if(next.has(name)){next.delete(name);setNotice("Removed from collection")}else{next.add(name);setNotice("Added to collection")}setSaved(next);setTimeout(()=>setNotice(""),1800)};return <main>
-<header className="top"><button className="logo" onClick={()=>setActive("Home")}><span>N</span><b>NEIKOS</b></button><nav>{nav.map(n=><button className={active===n?"active":""} onClick={()=>setActive(n)} key={n}>{n}</button>)}</nav><div className="top-actions"><button className="icon" aria-label="Notifications">○<i></i></button><button className="profile"><span>FN</span><b>Fadhil</b><small>Collector</small></button></div></header>
-<section className="shell"><aside><p>WORKSPACE</p>{nav.map((n,i)=><button className={active===n?"active":""} onClick={()=>setActive(n)} key={n}><span>{["⌂","⌕","◇","◫","✦"][i]}</span>{n}</button>)}<div className="aside-card"><span>COLLECTION</span><strong>68%</strong><div><i></i></div><small>2,641 of 3,884 items</small></div><footer><i>●</i><span><b>All systems healthy</b><small>Canonical data synced</small></span></footer></aside>
-<div className="content"><section className="hero"><div className="hero-copy"><span className="eyebrow">FORTNITE COSMETIC INTELLIGENCE</span><h1>Know your collection.<br/><em>Shape your identity.</em></h1><p>Discover cosmetics, understand your style, and build better loadouts with intelligence grounded in canonical Fortnite data.</p><div className="search"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Try “rare blue outfits” or “complete my Black Ice set”"/><button onClick={()=>setActive("Discover")}>Search</button></div><div className="suggestions"><small>POPULAR</small>{["Rare outfits","New this week","Complete a set"].map(x=><button onClick={()=>setQuery(x)} key={x}>{x}</button>)}</div></div><div className="dna"><div className="dna-head"><span>✦</span><div><b>YOUR COSMETIC DNA</b><small>Updated from 847 items</small></div><em>LIVE</em></div><div className="radar"><div className="rings"></div><div className="shape"></div><span className="r1">TACTICAL</span><span className="r2">MINIMAL</span><span className="r3">FUTURISTIC</span><span className="r4">RARE</span><span className="r5">DARK</span></div><div className="dna-tags"><span>Dark aesthetic <b>91</b></span><span>Clean geometry <b>84</b></span><span>Techwear <b>78</b></span></div><button onClick={()=>setActive("Insights")}>Explore your DNA <span>→</span></button></div></section>
-<section className="stats"><article><span className="stat-icon magenta">◇</span><div><small>OWNED COSMETICS</small><strong>2,641</strong><p><b>+18</b> this month</p></div></article><article><span className="stat-icon cyan">◎</span><div><small>COLLECTION VALUE</small><strong>184.2K</strong><p>V-Bucks estimate</p></div></article><article><span className="stat-icon violet">◫</span><div><small>SAVED LOADOUTS</small><strong>24</strong><p><b>3</b> AI curated</p></div></article><article><span className="stat-icon amber">↗</span><div><small>RARITY SCORE</small><strong>Top 8%</strong><p>Across collectors</p></div></article></section>
-<section className="section-title"><div><span className="eyebrow">DISCOVERY</span><h2>{query?`Results for “${query}”`:active==="Collection"?"Your collection":"Curated for your style"}</h2></div><button onClick={()=>setActive("Discover")}>View all cosmetics <span>→</span></button></section>
-<section className="cards">{filtered.length?filtered.map(item=><article className={`card ${item.color}`} key={item.name}><div className="art"><span>{item.rarity}</span><button onClick={()=>save(item.name)} className={saved.has(item.name)?"saved":""} aria-label={`Save ${item.name}`}>♡</button><img src={item.image} alt={`${item.name} cosmetic`}/><em>↗ {item.name==="Ice Crystal"?"31":"18"}%</em></div><div className="card-info"><small>{item.kind.toUpperCase()}</small><h3>{item.name}</h3><p>{item.tags.slice(0,2).map(t=><span key={t}>{t}</span>)}</p><footer><b>◉ {item.price}</b><button onClick={()=>save(item.name)}>{saved.has(item.name)?"Owned":"Add"}</button></footer></div></article>):<div className="empty"><span>⌕</span><h3>No exact matches yet</h3><p>Try a color, rarity, style, or cosmetic name.</p><button onClick={()=>setQuery("")}>Clear search</button></div>}</section>
-<section className="bottom-grid"><article className="signal"><div className="section-title"><div><span className="eyebrow">INTELLIGENCE SIGNALS</span><h2>What changed</h2></div><button>View activity</button></div>{[["Wishlist match","Ice Crystal returned to the shop","2m","magenta"],["Collection insight","You are one item from Black Ice","18m","cyan"],["Style signal","Techwear affinity increased 6%","1h","violet"]].map(([a,b,c,d])=><button className="signal-row" key={a}><span className={d}>✦</span><div><b>{a}</b><small>{b}</small></div><em>{c}</em><i>›</i></button>)}</article><article className="loadout"><span className="eyebrow">AI LOADOUT BUILDER</span><h2>Built around your identity.</h2><p>Generate cohesive combinations from owned cosmetics—ranked by color, theme, rarity, and your Cosmetic DNA.</p><div className="loadout-preview"><span>01</span><span>02</span><span>03</span><span>04</span><i>94% match</i></div><button onClick={()=>setActive("Loadouts")}>Build a loadout <span>→</span></button></article></section>
-<section className="architecture"><div><span className="eyebrow">TRUSTED BY DESIGN</span><h2>One source of truth.<br/>Every experience.</h2></div><p>Identity, cosmetics, collections, search, and intelligence stay independently owned—connected through explicit contracts, never duplicated state.</p><div className="domains">{["Identity","Cosmetics","Collections","Search","AI Intelligence"].map((x,i)=><span key={x}><i>{["◎","◇","◫","⌕","✦"][i]}</i>{x}</span>)}</div></section>
-</div></section>{notice&&<div className="toast">✓ {notice}</div>}<nav className="mobile-nav">{nav.map((n,i)=><button className={active===n?"active":""} onClick={()=>setActive(n)} key={n}><span>{["⌂","⌕","◇","◫","✦"][i]}</span>{n}</button>)}</nav></main>}
+const SIDE_NAV: typeof NAV = [
+  { name: "About", label: "About", Icon: Info },
+  { name: "Settings", label: "Settings", Icon: SettingsIcon },
+];
+const RARITY_ORDER = ["Legendary", "Marvel Series", "Epic", "Rare", "Uncommon", "Common"];
+
+/** An open pop-up. Opening one from another stacks them, so closing it returns to the one before. */
+type Opened = { key: string; name: string } & ({ item: CosmeticModel } | { offer: ShopEntry; part?: ShopPart });
+
+export default function Home() {
+  const [active, setActive] = useState<View>("Home");
+  const [items, setItems] = useState<CosmeticModel[]>([]);
+  const [totalItems, setTotalItems] = useState(0);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const loadSequence = useRef(0);
+  const loadedSignature = useRef("");
+  const [shop, setShop] = useState<ShopState>({ shop: null, failed: false });
+  const [collection, setCollection] = useState<CollectionModel | null>(null);
+  const [watchlist, setWatchlist] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
+  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [category, setCategory] = useState("All");
+  const [sort, setSort] = useState("Newest");
+  const [opened, setOpened] = useState<Opened[]>([]);
+  const [toast, setToast] = useState("");
+  const toastTimer = useRef(0);
+  const [source, setSource] = useState("Connecting");
+  const [news, setNews] = useState<NewsModel[]>([]);
+  const [newsSection, setNewsSection] = useState("All");
+  const [lockerTab, setLockerTab] = useState<LockerTab>("Owned");
+  const [settings, setSettings] = useState<Settings>({ reducedMotion: false, liveUpdates: true });
+
+  const load = async (quiet = false) => {
+    const sequence = ++loadSequence.current;
+    if (!quiet) setLoading(true);
+    try {
+      const first = await api.cosmetics.list({ page: 1, pageSize: LOAD_SIZE, sort: "newest" });
+      if (sequence !== loadSequence.current) return;
+      const fallback = first.meta.source === "fallback";
+      // A background check must never replace live data with samples, or redraw when nothing is new.
+      const signature = `${first.meta.total}:${first.data[0]?.id ?? ""}`;
+      if (quiet && (fallback || signature === loadedSignature.current)) return;
+      if (!quiet) { setItems(first.data); setTotalItems(first.meta.total); setLoading(false); }
+      setSource(fallback ? "Offline sample data" : "Live Fortnite data");
+      if (fallback) return;
+
+      let all = first.data;
+      const lastPage = Math.ceil(first.meta.total / LOAD_SIZE);
+      for (let startPage = 2; startPage <= lastPage; startPage += 6) {
+        const pageNumbers = Array.from({ length: Math.min(6, lastPage - startPage + 1) }, (_, index) => startPage + index);
+        const pages = await Promise.all(pageNumbers.map((page) => api.cosmetics.list({ page, pageSize: LOAD_SIZE, sort: "newest" })));
+        if (sequence !== loadSequence.current) return;
+        if (pages.some((page) => page.meta.source === "fallback")) return;
+        all = [...all, ...pages.flatMap((page) => page.data)];
+        if (!quiet) setItems(all);
+      }
+      if (quiet) { setItems(all); setTotalItems(first.meta.total); }
+      loadedSignature.current = signature;
+    } catch {
+      if (sequence === loadSequence.current) setLoading(false);
+    }
+  };
+  const loadFeeds = async () => {
+    await Promise.all([
+      api.shop.get().catch(() => null).then((shop) => setShop((current) => ({ shop: shop ?? current.shop, failed: !shop }))),
+      api.news.list().catch(() => null).then((result) => { if (result?.data.length) setNews(result.data); }),
+    ]);
+  };
+  const refresh = useRef(() => {});
+  useEffect(() => { refresh.current = () => { if (!loading) void load(true); void loadFeeds(); }; });
+
+  useEffect(() => {
+    const bootstrap = async () => {
+      await Promise.resolve();
+      await Promise.all([load(), loadFeeds(), api.collections.get().then((result) => setCollection(result.data))]);
+    };
+    void bootstrap();
+  }, []);
+
+  useEffect(() => {
+    if (!settings.liveUpdates) return;
+    const timer = window.setInterval(() => { if (!document.hidden) refresh.current(); }, REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [settings.liveUpdates]);
+
+  const owned = useMemo(() => new Set(collection?.items.filter((item) => item.owned).map((item) => item.cosmeticId) ?? []), [collection]);
+  const favorites = useMemo(() => new Set(collection?.items.filter((item) => item.favorite).map((item) => item.cosmeticId) ?? []), [collection]);
+  const found = useMemo(() => {
+    const term = submittedQuery.trim().toLowerCase();
+    return term ? items.filter((item) => `${item.name} ${item.description} ${item.type} ${item.rarity} ${item.introduced} ${item.tags.join(" ")}`.toLowerCase().includes(term)) : items;
+  }, [items, submittedQuery]);
+  const counts = useMemo(() => {
+    const result: Record<string, number> = { All: submittedQuery ? found.length : totalItems };
+    for (const item of found) {
+      const name = CATEGORY_OF.get(item.type) ?? "";
+      result[name] = (result[name] ?? 0) + 1;
+    }
+    return result;
+  }, [found, submittedQuery, totalItems]);
+  const filtered = useMemo(() => {
+    const list = category === "All" ? [...found] : found.filter((item) => CATEGORY_OF.get(item.type) === category);
+    if (sort === "Name (Z-A)") list.sort((a, b) => b.name.localeCompare(a.name));
+    if (sort === "Name (A-Z)") list.sort((a, b) => a.name.localeCompare(b.name));
+    if (sort === "Newest") list.sort((a, b) => {
+      const aAdded = a.addedAt ? Date.parse(a.addedAt) : 0;
+      const bAdded = b.addedAt ? Date.parse(b.addedAt) : 0;
+      if (aAdded !== bAdded) return bAdded - aAdded;
+      const seasonOrder = (b.introducedOrder ?? -1) - (a.introducedOrder ?? -1);
+      return seasonOrder || a.name.localeCompare(b.name);
+    });
+    if (sort === "Oldest") list.sort((a, b) => Date.parse(a.updatedAt) - Date.parse(b.updatedAt));
+    if (sort === "Rarity") list.sort((a, b) => RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity));
+    return list;
+  }, [found, category, sort]);
+  const notify = (message: string) => {
+    window.clearTimeout(toastTimer.current);
+    setToast(message);
+    toastTimer.current = window.setTimeout(() => setToast(""), 3200);
+  };
+  const mutate = async (item: CosmeticModel, action: "own" | "unown" | "favorite" | "unfavorite") => {
+    const result = await api.collections.mutate(item.id, action);
+    setCollection(result.data);
+    notify(action === "own" ? `${item.name} added to your locker` : action === "unown" ? `${item.name} removed from your locker` : action === "favorite" ? `${item.name} added to favorites` : `${item.name} removed from favorites`);
+  };
+  const go = (view: View) => {
+    if (view === "Items") { setCategory("All"); setSort("Newest"); }
+    setQuery("");
+    setSubmittedQuery("");
+    setVisibleCount(PAGE_SIZE);
+    setOpened([]);
+    setActive(view);
+    window.scrollTo({ top: 0 });
+  };
+  const search = (term: string) => {
+    // Moving to a page clears the old search, so the new one is set afterwards.
+    go("Items");
+    setQuery(term);
+    setSubmittedQuery(term);
+  };
+  const submitSearch = (event: React.FormEvent) => {
+    event.preventDefault();
+    search(query);
+  };
+
+  // Something already open is returned to instead of being opened twice.
+  const show = (next: Opened) => setOpened((stack) => {
+    const index = stack.findIndex(({ key }) => key === next.key);
+    return index < 0 ? [...stack, next] : stack.slice(0, index + 1);
+  });
+  const closeTop = () => setOpened((stack) => stack.slice(0, -1));
+
+  const hub: Hub = {
+    items, loading, source, owned, favorites, watchlist, go, search,
+    open: (item) => show({ key: item.id, name: item.name, item }),
+    openOffer: (offer) => show({ key: offer.id, name: offer.name, offer }),
+    openPart: (part, offer) => show({ key: `${offer.id}/${part.type}/${part.name}`, name: part.name, offer, part }),
+    toggleOwn: (item) => {
+      // Something you now own no longer belongs on the list of things you want.
+      if (!owned.has(item.id)) setWatchlist((current) => { const next = new Set(current); next.delete(item.id); return next; });
+      void mutate(item, owned.has(item.id) ? "unown" : "own");
+    },
+    toggleFavorite: (item) => void mutate(item, favorites.has(item.id) ? "unfavorite" : "favorite"),
+    toggleWatch: (item) => {
+      setWatchlist((current) => { const next = new Set(current); if (next.has(item.id)) next.delete(item.id); else next.add(item.id); return next; });
+      notify(watchlist.has(item.id) ? `${item.name} removed from your wishlist` : `${item.name} added to your wishlist`);
+    },
+  };
+
+  const chat = useAsk(() => {
+    const pick = (ids: Set<string>) => items.filter((item) => ids.has(item.id)).slice(0, 300).map((item) => `${item.name} (${item.type})`);
+    return { owned: pick(owned), favorites: pick(favorites), watchlist: pick(watchlist) };
+  });
+  const navButton = ({ name, label, Icon }: typeof NAV[number]) => <button key={name} aria-current={active === name ? "page" : undefined} onClick={() => go(name)}><Icon aria-hidden="true" /><span>{label}</span></button>;
+
+  return <div className={settings.reducedMotion ? "app reduce-motion" : "app"}>
+    <header className="top"><div className="top-row">
+      <button className="brand" onClick={() => go("Home")} aria-label="Neko Hub home"><img className="fox" src="/neko-fox.png" alt="" /><strong>NEKO HUB</strong></button>
+      <nav className="tabs" aria-label="Main">{NAV.map(navButton)}</nav>
+      <form className="search" role="search" onSubmit={submitSearch}><Search aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search cosmetics" placeholder="Search cosmetics" /></form>
+      <nav className="side-nav" aria-label="More">{SIDE_NAV.map(navButton)}</nav>
+    </div></header>
+
+    <main className="content" key={active}>
+      {active === "Home" && <HomeView hub={hub} shop={shop} news={news} />}
+      {active === "Shop" && <ShopView state={shop} hub={hub} />}
+      {active === "Items" && <ItemsView hub={hub} list={filtered} total={totalItems} counts={counts} category={category} sort={sort} submittedQuery={submittedQuery} visibleCount={visibleCount}
+        onCategory={(next) => { setCategory(next); setVisibleCount(PAGE_SIZE); }} onSort={(next) => { setSort(next); setVisibleCount(PAGE_SIZE); }}
+        onClearSearch={() => { setQuery(""); setSubmittedQuery(""); setVisibleCount(PAGE_SIZE); }} onMore={() => setVisibleCount((count) => count + PAGE_SIZE)} />}
+      {active === "Locker" && <LockerView hub={hub} tab={lockerTab} onTab={setLockerTab} />}
+      {active === "Ask" && <AskView chat={chat} />}
+      {active === "News" && <NewsView news={news} section={newsSection} onSection={setNewsSection} />}
+      {active === "About" && <AboutView />}
+      {active === "Settings" && <SettingsView hub={hub} settings={settings} onToggle={(key) => setSettings((current) => ({ ...current, [key]: !current[key] }))} onRefresh={() => { void load(); void loadFeeds(); notify("Getting the latest Fortnite data"); }} />}
+    </main>
+    <footer className="foot"><button onClick={() => go("About")}>About</button><i aria-hidden="true">|</i><button type="button">Privacy</button></footer>
+
+    <nav className="dock" aria-label="Main, mobile">{NAV.map(navButton)}</nav>
+
+    {opened.map((open, index) => {
+      const back = opened[index - 1]?.name;
+      if ("item" in open) return <ItemDetail key={open.key} item={open.item} hub={hub} shop={shop} back={back} onClose={closeTop} />;
+      if (open.part) return <PartDetail key={open.key} part={open.part} entry={open.offer} back={back} onClose={closeTop} />;
+      return <OfferDetail key={open.key} entry={open.offer} hub={hub} back={back} onClose={closeTop} />;
+    })}
+
+    <div className="toast-slot" role="status">{toast && <p className="toast" key={toast}><CheckCircle2 aria-hidden="true" /> {toast}</p>}</div>
+  </div>;
+}
