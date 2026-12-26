@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BotMessageSquare, CheckCircle2, House, Info, LayoutGrid, Newspaper, Search, Settings as SettingsIcon, Shirt, Store, type LucideIcon } from "lucide-react";
+import { CheckCircle2, House, Info, LayoutGrid, Newspaper, Search, Settings as SettingsIcon, Shirt, Store, type LucideIcon } from "lucide-react";
 import { api, type CollectionModel, type CosmeticModel, type NewsModel, type ShopEntry, type ShopPart } from "../lib/api/client";
 import { CATEGORY_OF, type Hub, type LockerTab, type View } from "./components/ui";
 import { AboutView } from "./components/about";
-import { AskView, useAsk } from "./components/ask";
 import { OfferDetail, PartDetail, ShopView, type ShopState } from "./components/shop";
 import { HomeView, ItemDetail, ItemsView, LockerView, NewsView, SettingsView, type Settings } from "./components/views";
 
@@ -17,7 +16,6 @@ const NAV: Array<{ name: View; label: string; Icon: LucideIcon }> = [
   { name: "Shop", label: "Item Shop", Icon: Store },
   { name: "Items", label: "Cosmetics", Icon: LayoutGrid },
   { name: "Locker", label: "My locker", Icon: Shirt },
-  { name: "Ask", label: "Ask AI", Icon: BotMessageSquare },
   { name: "News", label: "News", Icon: Newspaper },
 ];
 const SIDE_NAV: typeof NAV = [
@@ -189,10 +187,6 @@ export default function Home() {
     },
   };
 
-  const chat = useAsk(() => {
-    const pick = (ids: Set<string>) => items.filter((item) => ids.has(item.id)).slice(0, 300).map((item) => `${item.name} (${item.type})`);
-    return { owned: pick(owned), favorites: pick(favorites), watchlist: pick(watchlist) };
-  });
   const navButton = ({ name, label, Icon }: typeof NAV[number]) => <button key={name} aria-current={active === name ? "page" : undefined} onClick={() => go(name)}><Icon aria-hidden="true" /><span>{label}</span></button>;
 
   return <div className={settings.reducedMotion ? "app reduce-motion" : "app"}>
@@ -210,7 +204,6 @@ export default function Home() {
         onCategory={(next) => { setCategory(next); setVisibleCount(PAGE_SIZE); }} onSort={(next) => { setSort(next); setVisibleCount(PAGE_SIZE); }}
         onClearSearch={() => { setQuery(""); setSubmittedQuery(""); setVisibleCount(PAGE_SIZE); }} onMore={() => setVisibleCount((count) => count + PAGE_SIZE)} />}
       {active === "Locker" && <LockerView hub={hub} tab={lockerTab} onTab={setLockerTab} />}
-      {active === "Ask" && <AskView chat={chat} />}
       {active === "News" && <NewsView news={news} section={newsSection} onSection={setNewsSection} />}
       {active === "About" && <AboutView />}
       {active === "Settings" && <SettingsView hub={hub} settings={settings} onToggle={(key) => setSettings((current) => ({ ...current, [key]: !current[key] }))} onRefresh={() => { void load(); void loadFeeds(); notify("Getting the latest Fortnite data"); }} />}

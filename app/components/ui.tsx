@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { ArrowLeft, Bookmark, Check, Heart, Plus } from "lucide-react";
 import type { CosmeticModel, CosmeticType, ShopEntry, ShopPart } from "../../lib/api/client";
 
-export type View = "Home" | "Shop" | "Items" | "Locker" | "Ask" | "News" | "About" | "Settings";
+export type View = "Home" | "Shop" | "Items" | "Locker" | "News" | "About" | "Settings";
 export type LockerTab = "Owned" | "Wishlist" | "Favorites" | "For you";
 
 /** Everything a view needs to read state and act on a cosmetic. */

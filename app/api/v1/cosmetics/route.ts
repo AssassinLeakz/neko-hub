@@ -1,5 +1,6 @@
 import { cosmetics as fallbackCosmetics } from "../../../../lib/api/mock-data";
 import { getLiveCosmetics } from "../../../../lib/api/fortnite";
+import { sharedCache } from "../../../../lib/api/cdn";
 import { CosmeticListQuery } from "../../../../lib/contracts";
 
 function requestMeta() {
@@ -55,7 +56,7 @@ export async function GET(request: Request) {
     success: true,
     data: filtered.slice(start, start + pageSize),
     meta: { ...meta, page, pageSize, total: filtered.length, source },
-  }, { headers: { "Cache-Control": "public, max-age=60" } });
+  }, { headers: { "Cache-Control": "public, max-age=60", ...(source === "fallback" ? {} : sharedCache(900, ["q", "rarity", "sort", "page", "pageSize"])) } });
 }
 
 

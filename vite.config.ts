@@ -34,6 +34,9 @@ const localBindingConfig = {
 };
 
 export default defineConfig(async () => {
+  // netlify.toml sets this. Netlify runs the plain Node build through netlify/functions/site.mjs.
+  if (process.env.DEPLOY_TARGET === "netlify") return { plugins: [vinext()] };
+
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
   process.env.WRANGLER_WRITE_LOGS ??= "false";
